@@ -56,7 +56,13 @@ git clone https://github.com/elmanueh/linetree.git
 cd linetree
 ```
 
-3. Deploy the application with Docker
+3. Copy the environment example and configure your credentials
+
+```sh
+cp .env.example .env
+```
+
+4. Deploy the application with Docker
 
 ```bash
 docker-compose up --build

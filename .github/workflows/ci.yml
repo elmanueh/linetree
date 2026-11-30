@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  DOCKER_BUILD_RECORD_UPLOAD: "false"
+
+jobs:
+  frontend:
+    name: Validate frontend
+    runs-on: ubuntu-24.04
+    if: ${{ !github.event.deleted }}
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run lint
+        run: npm run lint
+
+  backend:
+    name: Validate backend
+    runs-on: ubuntu-24.04
+    if: ${{ !github.event.deleted }}
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run lint
+        run: npm exec -- eslint apps libs
+
+      - name: Run tests
+        run: npm test -- --runInBand --passWithNoTests
+
+  docker:
+    name: Validate Docker ${{ matrix.target.component }} (${{ matrix.cpu.arch }})
+    runs-on: ${{ matrix.cpu.runner }}
+    if: ${{ !github.event.deleted }}
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        target:
+          - component: frontend
+            context: frontend
+            dockerfile: frontend/Dockerfile
+
+          - component: gateway
+            context: backend
+            dockerfile: backend/apps/gateway/Dockerfile
+
+          - component: users
+            context: backend
+            dockerfile: backend/apps/users/Dockerfile
+
+          - component: genealogy
+            context: backend
+            dockerfile: backend/apps/genealogy/Dockerfile
+
+        cpu:
+          - arch: amd64
+            runner: ubuntu-24.04
+
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Validate native Docker build
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.target.context }}
+          file: ${{ matrix.target.dockerfile }}
+          platforms: linux/${{ matrix.cpu.arch }}
+          push: false
+          cache-from: type=gha,scope=image-component-${{ matrix.target.component }}-linux-${{ matrix.cpu.arch }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=image-component-{0}-linux-{1},mode=max', matrix.target.component, matrix.cpu.arch) || '' }}

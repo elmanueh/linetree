@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Validate application
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Release ${{ matrix.component }}
+    needs: ci
+
+    permissions:
+      contents: write
+      packages: write
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+          - component: frontend
+            directory: frontend
+
+          - component: gateway
+            directory: backend
+            dockerfile: backend/apps/gateway/Dockerfile
+
+          - component: users
+            directory: backend
+            dockerfile: backend/apps/users/Dockerfile
+
+          - component: genealogy
+            directory: backend
+            dockerfile: backend/apps/genealogy/Dockerfile
+
+    uses: elmanueh/release-actions/.github/workflows/release.yml@v1
+
+    with:
+      component: ${{ matrix.component }}
+      directory: ${{ matrix.directory }}
+      dockerfile: ${{ matrix.dockerfile || '' }}

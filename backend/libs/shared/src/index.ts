@@ -19,4 +19,5 @@ export * from './repository/repository';
 export * from './repository/repository-mongoose';
 export * from './repository/repository-rdf';
 export * from './repository/sparql.service';
+export * from './repository/sparql.types';
 export * from './repository/triple-rdf';

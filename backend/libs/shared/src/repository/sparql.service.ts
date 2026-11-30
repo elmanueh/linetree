@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NodeObject } from 'jsonld';
 import { firstValueFrom } from 'rxjs';
+import type { SparqlResponse, SparqlResultTriple } from './sparql.types';
 
 @Injectable()
 export class SparqlService {
@@ -82,11 +83,11 @@ export class SparqlService {
     `;
   }
 
-  async query(triple: TripleRdf): Promise<TripleRdf[]> {
+  async query(triple: TripleRdf): Promise<SparqlResultTriple[]> {
     const sparqlQuery = this.getQuery(triple);
 
     const response = await firstValueFrom(
-      this.httpService.post(this.endpoint, sparqlQuery, {
+      this.httpService.post<SparqlResponse>(this.endpoint, sparqlQuery, {
         headers: {
           'Content-Type': 'application/sparql-query',
           Accept: 'application/sparql-results+json',
@@ -94,7 +95,7 @@ export class SparqlService {
       }),
     );
 
-    return response.data?.results?.bindings.map((binding: any) => ({
+    return response.data.results.bindings.map((binding) => ({
       subject: binding.subject?.value,
       predicate: binding.predicate?.value,
       object: binding.object?.value,
@@ -137,7 +138,7 @@ export class SparqlService {
     return response.data;
   }
 
-  async queryDescendants(triple: TripleRdf): Promise<TripleRdf[]> {
+  async queryDescendants(triple: TripleRdf): Promise<SparqlResultTriple[]> {
     const query = `
       PREFIX schema: <https://schema.org/>
       SELECT ?subject ?predicate ?object
@@ -156,7 +157,7 @@ export class SparqlService {
       }`;
 
     const response = await firstValueFrom(
-      this.httpService.post(this.endpoint, query, {
+      this.httpService.post<SparqlResponse>(this.endpoint, query, {
         headers: {
           'Content-Type': 'application/sparql-query',
           Accept: 'application/sparql-results+json',
@@ -164,7 +165,7 @@ export class SparqlService {
       }),
     );
 
-    return response.data?.results?.bindings.map((binding: any) => ({
+    return response.data.results.bindings.map((binding) => ({
       subject: binding.subject?.value,
       predicate: binding.predicate?.value,
       object: binding.object?.value,
@@ -172,7 +173,7 @@ export class SparqlService {
     }));
   }
 
-  async queryParents(triple: TripleRdf): Promise<TripleRdf[]> {
+  async queryParents(triple: TripleRdf): Promise<SparqlResultTriple[]> {
     const query = `
       PREFIX schema: <https://schema.org/>
       SELECT ?subject ?predicate ?object
@@ -185,7 +186,7 @@ export class SparqlService {
       }`;
 
     const response = await firstValueFrom(
-      this.httpService.post(this.endpoint, query, {
+      this.httpService.post<SparqlResponse>(this.endpoint, query, {
         headers: {
           'Content-Type': 'application/sparql-query',
           Accept: 'application/sparql-results+json',
@@ -193,7 +194,7 @@ export class SparqlService {
       }),
     );
 
-    return response.data?.results?.bindings.map((binding: any) => ({
+    return response.data.results.bindings.map((binding) => ({
       subject: binding.subject?.value,
       predicate: binding.predicate?.value,
       object: binding.object?.value,

@@ -5,7 +5,7 @@ import {
   SparqlService,
   TripleRdf,
 } from '@app/shared';
-import { UUID } from 'crypto';
+import { UUID } from 'node:crypto';
 
 export class RepositoryRDF<T> implements Repository<T> {
   constructor(
@@ -31,8 +31,8 @@ export class RepositoryRDF<T> implements Repository<T> {
     }
   }
 
-  async findById(id: UUID): Promise<T> {
-    throw new Error('Method not implemented.');
+  findById(id: UUID): Promise<T> {
+    return Promise.reject(new Error(`Method not implemented (id: ${id}).`));
     // const subject = `<http://example.org/resource/${id}>`;
     // const query = `
     //   SELECT ?p ?o WHERE {
@@ -56,7 +56,7 @@ export class RepositoryRDF<T> implements Repository<T> {
     // return this.mapper.persistance2Domain(triple);
   }
 
-  async findAll(): Promise<T[]> {
-    throw new Error('Method not implemented.');
+  findAll(): Promise<T[]> {
+    return Promise.reject(new Error('Method not implemented.'));
   }
 }
